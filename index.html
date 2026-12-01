@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olari · Pembayaran</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, trustworthy, one job — copy the number
+   IDEA: a printed bank-transfer slip handed over at the counter
+   PICTURE: the account number itself, huge, on a slip card
+   COLOUR and TYPE: near-black ink on white, one green "copied" accent; Plus Jakarta Sans (Jakarta-made)
+   LAYOUT: one centred column, slip card, big button, three short steps */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#121212);--card:light-dark(#ffffff,#1d1d1d);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#e3e3e0,#2e2e2e);--ok:#1f9d55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,-apple-system,sans-serif;overflow-x:clip}
+main{max-width:460px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 18px 40px}
+.brand{font-weight:800;font-size:32px;letter-spacing:.02em;line-height:1.05;margin:0}
+.sub{color:var(--mute);margin:4px 0 22px}
+.slip{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 20px 20px;box-shadow:0 10px 30px -18px rgba(0,0,0,.35)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.lbl{color:var(--mute);font-size:14px}
+.bank{font-weight:800;font-size:17px}
+.num{font-weight:800;font-size:clamp(34px,11vw,46px);letter-spacing:.04em;margin:10px 0 2px;white-space:nowrap;font-variant-numeric:tabular-nums;user-select:all;-webkit-user-select:all}
+.name{font-weight:600;font-size:17px;margin:0 0 18px}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:56px;width:100%;font-weight:800;font-size:18px;background:var(--ink);color:var(--bg);transition:background .2s}
+button:focus-visible{outline:3px solid var(--ok);outline-offset:3px}
+button.done{background:var(--ok);color:#fff}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);min-height:46px;font-size:15px;font-weight:600;margin-top:10px}
+.msg{min-height:22px;font-size:14px;color:var(--mute);text-align:center;margin:10px 0 0}
+h2{font-size:17px;margin:28px 0 8px}
+ol{margin:0;padding-left:22px;color:var(--ink)}
+ol li{margin:6px 0}
+.note{font-size:13px;color:var(--mute);margin-top:24px;border-top:1px solid var(--line);padding-top:14px}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">OLARI</p>
+  <p class="sub">Pembayaran via transfer bank</p>
+
+  <section class="slip" aria-label="Rekening tujuan">
+    <div class="row"><span class="lbl">Bank tujuan</span><span class="bank">BCA</span></div>
+    <p class="num" id="num">1234567890</p>
+    <p class="name">a.n. <span id="name">Olari</span></p>
+    <button id="copyNum" type="button">Salin nomor rekening</button>
+    <button id="copyName" class="ghost" type="button">Salin nama penerima</button>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <h2>Cara bayar</h2>
+  <ol>
+    <li>Tekan <b>Salin nomor rekening</b>.</li>
+    <li>Buka aplikasi m-banking atau e-wallet Anda, pilih <b>Transfer</b> ke <b>BCA</b>.</li>
+    <li>Tempel nomor rekening, masukkan nominal, lalu pastikan nama penerima <b>Olari</b> sebelum konfirmasi.</li>
+  </ol>
+
+  <p class="note">Nomor rekening di halaman ini masih contoh (1234567890) untuk uji coba.</p>
+</main>
+<script>
+{
+  const msg = document.getElementById('msg');
+  const copy = async (text, btn, label) => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+      try {
+        const t = document.createElement('textarea');
+        t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.appendChild(t); t.select(); t.setSelectionRange(0, text.length);
+        ok = document.execCommand('copy'); t.remove();
+      } catch (e2) { ok = false; }
+    }
+    if (ok) {
+      btn.classList.add('done'); btn.textContent = 'Tersalin ✓';
+      msg.textContent = 'Sekarang tempel di aplikasi bank Anda.';
+      setTimeout(() => { btn.classList.remove('done'); btn.textContent = label; }, 2500);
+    } else {
+      const r = document.createRange(); r.selectNodeContents(document.getElementById('num'));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      msg.textContent = 'Tekan lama pada nomor di atas, lalu pilih Salin.';
+    }
+  };
+  const num = () => document.getElementById('num').textContent.replace(/\D/g, '');
+  const bn = document.getElementById('copyNum');
+  const bm = document.getElementById('copyName');
+  bn.addEventListener('click', () => copy(num(), bn, 'Salin nomor rekening'));
+  bm.addEventListener('click', () => copy(document.getElementById('name').textContent, bm, 'Salin nama penerima'));
+}
+</script>
+</body>
+</html>
